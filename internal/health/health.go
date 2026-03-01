@@ -5,18 +5,19 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/yourname/zt-gateway/internal/auth"
-	"github.com/yourname/zt-gateway/internal/ratelimit"
+	"github.com/udaykishore-resu/zero-trust-api-gateway/internal/auth"
+	"github.com/udaykishore-resu/zero-trust-api-gateway/internal/ratelimit"
 )
 
 // Checker implements liveness and readiness probes for Kubernetes.
 //
 // Liveness  (/healthz): Is the process alive? Returns 200 always (if process is running).
 // Readiness (/readyz):  Is the gateway ready to serve traffic?
-//                       Returns 200 only when Redis and JWKS are healthy.
+//
+//	Returns 200 only when Redis and JWKS are healthy.
 type Checker struct {
-	limiter *ratelimit.Limiter
-	jwks    *auth.JWKSVerifier
+	limiter   *ratelimit.Limiter
+	jwks      *auth.JWKSVerifier
 	startedAt time.Time
 }
 

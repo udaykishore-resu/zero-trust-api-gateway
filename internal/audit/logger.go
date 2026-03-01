@@ -7,42 +7,42 @@ import (
 	"os"
 	"time"
 
-	"go.uber.org/zap"
 	"github.com/google/uuid"
-	"github.com/yourname/zt-gateway/internal/config"
+	"github.com/udaykishore-resu/zero-trust-api-gateway/internal/config"
+	"go.uber.org/zap"
 )
 
 // Event is the structured record written for every proxied request.
 // Designed to be parsed by log aggregators (ELK, Loki, Splunk).
 type Event struct {
-	ID           string    `json:"id"`
-	Timestamp    time.Time `json:"timestamp"`
-	RequestID    string    `json:"request_id"`
-	UserID       string    `json:"user_id"`
-	Email        string    `json:"email"`
-	TenantID     string    `json:"tenant_id"`
-	Roles        []string  `json:"roles"`
-	Method       string    `json:"method"`
-	Path         string    `json:"path"`
-	Upstream     string    `json:"upstream"`
-	ClientIP     string    `json:"client_ip"`
-	StatusCode   int       `json:"status_code"`
-	LatencyMs    int64     `json:"latency_ms"`
-	Decision     string    `json:"decision"`     // "allow" | "deny"
-	DenyReason   string    `json:"deny_reason,omitempty"`
-	PolicyRule   string    `json:"policy_rule,omitempty"`
-	DeviceHash   string    `json:"device_hash,omitempty"`
-	UserAgent    string    `json:"user_agent"`
+	ID         string    `json:"id"`
+	Timestamp  time.Time `json:"timestamp"`
+	RequestID  string    `json:"request_id"`
+	UserID     string    `json:"user_id"`
+	Email      string    `json:"email"`
+	TenantID   string    `json:"tenant_id"`
+	Roles      []string  `json:"roles"`
+	Method     string    `json:"method"`
+	Path       string    `json:"path"`
+	Upstream   string    `json:"upstream"`
+	ClientIP   string    `json:"client_ip"`
+	StatusCode int       `json:"status_code"`
+	LatencyMs  int64     `json:"latency_ms"`
+	Decision   string    `json:"decision"` // "allow" | "deny"
+	DenyReason string    `json:"deny_reason,omitempty"`
+	PolicyRule string    `json:"policy_rule,omitempty"`
+	DeviceHash string    `json:"device_hash,omitempty"`
+	UserAgent  string    `json:"user_agent"`
 }
 
 // Logger buffers audit events and writes them asynchronously.
 // The main request path calls Enqueue() which never blocks.
 // A background goroutine drains the buffer and writes to outputs.
 type Logger struct {
-	ch     chan Event
-	log    *zap.Logger
-	cfg    config.AuditConfig
-	file   *os.File
+	ch   chan Event
+	log  *zap.Logger
+	cfg  config.AuditConfig
+	file *os.File
 }
 
 func NewLogger(cfg config.AuditConfig, log *zap.Logger) *Logger {

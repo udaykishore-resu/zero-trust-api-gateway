@@ -8,12 +8,13 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/yourname/zt-gateway/internal/audit"
-	"github.com/yourname/zt-gateway/internal/auth"
-	"github.com/yourname/zt-gateway/internal/config"
-	"github.com/yourname/zt-gateway/internal/policy"
-	"github.com/yourname/zt-gateway/internal/ratelimit"
-	"github.com/yourname/zt-gateway/internal/telemetry"
+	"github.com/udaykishore-resu/zero-trust-api-gateway/internal/audit"
+	"github.com/udaykishore-resu/zero-trust-api-gateway/internal/auth"
+	"github.com/udaykishore-resu/zero-trust-api-gateway/internal/config"
+	"github.com/udaykishore-resu/zero-trust-api-gateway/internal/policy"
+	"github.com/udaykishore-resu/zero-trust-api-gateway/internal/ratelimit"
+	"github.com/udaykishore-resu/zero-trust-api-gateway/internal/telemetry"
+
 	"go.uber.org/zap"
 )
 
@@ -21,10 +22,10 @@ import (
 type contextKey string
 
 const (
-	ctxRequestID  contextKey = "request_id"
-	ctxClaims     contextKey = "claims"
-	ctxStartTime  contextKey = "start_time"
-	ctxUpstream   contextKey = "upstream"
+	ctxRequestID contextKey = "request_id"
+	ctxClaims    contextKey = "claims"
+	ctxStartTime contextKey = "start_time"
+	ctxUpstream  contextKey = "upstream"
 )
 
 // GetRequestID retrieves the request ID from context.

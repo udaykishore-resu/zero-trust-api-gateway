@@ -7,9 +7,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/yourname/zt-gateway/internal/auth"
-	"github.com/yourname/zt-gateway/internal/policy"
-	"github.com/yourname/zt-gateway/internal/middleware"
+	"github.com/udaykishore-resu/zero-trust-api-gateway/internal/auth"
+	"github.com/udaykishore-resu/zero-trust-api-gateway/internal/middleware"
+	"github.com/udaykishore-resu/zero-trust-api-gateway/internal/policy"
 )
 
 // TestPolicyEngine validates that RBAC rules are correctly enforced.
@@ -28,37 +28,37 @@ func TestPolicyEngine(t *testing.T) {
 		wantAllowed bool
 	}{
 		{
-			name: "admin can access admin API",
+			name:   "admin can access admin API",
 			method: "GET", path: "/api/admin",
 			roles: []string{"admin"}, wantAllowed: true,
 		},
 		{
-			name: "viewer cannot access admin API",
+			name:   "viewer cannot access admin API",
 			method: "GET", path: "/api/admin",
 			roles: []string{"viewer"}, wantAllowed: false,
 		},
 		{
-			name: "any user can access users API",
+			name:   "any user can access users API",
 			method: "GET", path: "/api/users",
 			roles: []string{"user"}, wantAllowed: true,
 		},
 		{
-			name: "unauthenticated cannot access users API",
+			name:   "unauthenticated cannot access users API",
 			method: "GET", path: "/api/users",
 			roles: nil, wantAllowed: false,
 		},
 		{
-			name: "health check is public",
+			name:   "health check is public",
 			method: "GET", path: "/healthz",
 			roles: nil, wantAllowed: true,
 		},
 		{
-			name: "viewer can only GET reports",
+			name:   "viewer can only GET reports",
 			method: "POST", path: "/api/reports",
 			roles: []string{"viewer"}, wantAllowed: false,
 		},
 		{
-			name: "analyst can GET reports",
+			name:   "analyst can GET reports",
 			method: "GET", path: "/api/reports",
 			roles: []string{"analyst"}, wantAllowed: true,
 		},
@@ -112,9 +112,9 @@ func TestMiddlewareChain(t *testing.T) {
 	t.Run("auth_rejects_no_token", func(t *testing.T) {
 		// Use a dummy verifier config — this test verifies the middleware logic
 		cfg := struct {
-			AllowedIssuers   []string
-			AllowedAudiences []string
-			SkipAuthPaths    []string
+			AllowedIssuers       []string
+			AllowedAudiences     []string
+			SkipAuthPaths        []string
 			RequireDeviceBinding bool
 		}{
 			SkipAuthPaths: []string{"/healthz"},

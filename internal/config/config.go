@@ -11,15 +11,15 @@ import (
 // Config is the root configuration struct. All fields map directly to
 // gateway.yaml or environment variables (prefix: ZTG_).
 type Config struct {
-	Server     ServerConfig     `mapstructure:"server"`
-	Auth       AuthConfig       `mapstructure:"auth"`
-	Redis      RedisConfig      `mapstructure:"redis"`
-	RateLimit  RateLimitConfig  `mapstructure:"rate_limit"`
-	Audit      AuditConfig      `mapstructure:"audit"`
-	Telemetry  TelemetryConfig  `mapstructure:"telemetry"`
-	Routes     []RouteConfig    `mapstructure:"routes"`
-	PolicyFile string           `mapstructure:"policy_file"`
-	MTLS       MTLSConfig       `mapstructure:"mtls"`
+	Server     ServerConfig    `mapstructure:"server"`
+	Auth       AuthConfig      `mapstructure:"auth"`
+	Redis      RedisConfig     `mapstructure:"redis"`
+	RateLimit  RateLimitConfig `mapstructure:"rate_limit"`
+	Audit      AuditConfig     `mapstructure:"audit"`
+	Telemetry  TelemetryConfig `mapstructure:"telemetry"`
+	Routes     []RouteConfig   `mapstructure:"routes"`
+	PolicyFile string          `mapstructure:"policy_file"`
+	MTLS       MTLSConfig      `mapstructure:"mtls"`
 }
 
 type ServerConfig struct {
@@ -48,9 +48,9 @@ type RedisConfig struct {
 }
 
 type RateLimitConfig struct {
-	DefaultRPM     int            `mapstructure:"default_rpm"`
-	DefaultBurst   int            `mapstructure:"default_burst"`
-	PerTenantRPM   map[string]int `mapstructure:"per_tenant_rpm"`
+	DefaultRPM   int            `mapstructure:"default_rpm"`
+	DefaultBurst int            `mapstructure:"default_burst"`
+	PerTenantRPM map[string]int `mapstructure:"per_tenant_rpm"`
 }
 
 type AuditConfig struct {
@@ -66,16 +66,16 @@ type TelemetryConfig struct {
 }
 
 type RouteConfig struct {
-	Prefix   string   `mapstructure:"prefix"`
-	Upstream string   `mapstructure:"upstream"`
-	Roles    []string `mapstructure:"allowed_roles"` // empty = allow any authenticated user
-	Methods  []string `mapstructure:"methods"`       // empty = all methods
-	StripPrefix bool  `mapstructure:"strip_prefix"`
+	Prefix      string   `mapstructure:"prefix"`
+	Upstream    string   `mapstructure:"upstream"`
+	Roles       []string `mapstructure:"allowed_roles"` // empty = allow any authenticated user
+	Methods     []string `mapstructure:"methods"`       // empty = all methods
+	StripPrefix bool     `mapstructure:"strip_prefix"`
 }
 
 type MTLSConfig struct {
-	Enabled  bool   `mapstructure:"enabled"`
-	CACert   string `mapstructure:"ca_cert"`
+	Enabled    bool   `mapstructure:"enabled"`
+	CACert     string `mapstructure:"ca_cert"`
 	ClientCert string `mapstructure:"client_cert"`
 	ClientKey  string `mapstructure:"client_key"`
 }

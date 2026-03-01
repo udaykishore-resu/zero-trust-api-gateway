@@ -8,18 +8,18 @@ import (
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/client_golang/prometheus/promauto"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
-	"github.com/yourname/zt-gateway/internal/config"
+	"github.com/udaykishore-resu/zero-trust-api-gateway/internal/config"
 )
 
 // Telemetry holds all Prometheus metrics for the gateway.
 type Telemetry struct {
-	requestsTotal    *prometheus.CounterVec
-	requestDuration  *prometheus.HistogramVec
-	activeRequests   prometheus.Gauge
-	rateLimited      *prometheus.CounterVec
-	authFailures     *prometheus.CounterVec
-	policyDenials    *prometheus.CounterVec
-	upstreamErrors   *prometheus.CounterVec
+	requestsTotal   *prometheus.CounterVec
+	requestDuration *prometheus.HistogramVec
+	activeRequests  prometheus.Gauge
+	rateLimited     *prometheus.CounterVec
+	authFailures    *prometheus.CounterVec
+	policyDenials   *prometheus.CounterVec
+	upstreamErrors  *prometheus.CounterVec
 }
 
 func New(cfg config.TelemetryConfig) (*Telemetry, error) {

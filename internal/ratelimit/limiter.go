@@ -8,17 +8,17 @@ import (
 	"time"
 
 	"github.com/redis/go-redis/v9"
-	"github.com/yourname/zt-gateway/internal/config"
+	"github.com/udaykishore-resu/zero-trust-api-gateway/internal/config"
 )
 
 // Limiter implements a per-identity sliding window rate limiter backed by Redis.
 // Uses a Lua script for atomic check-and-increment — no race conditions possible.
 type Limiter struct {
-	rdb        *redis.Client
-	script     *redis.Script
-	defaultRPM int
+	rdb          *redis.Client
+	script       *redis.Script
+	defaultRPM   int
 	defaultBurst int
-	perTenant  map[string]int
+	perTenant    map[string]int
 }
 
 // slidingWindowLua atomically:

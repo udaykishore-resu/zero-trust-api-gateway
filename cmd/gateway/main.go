@@ -10,17 +10,17 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/yourname/zt-gateway/internal/audit"
-	"github.com/yourname/zt-gateway/internal/auth"
-	"github.com/yourname/zt-gateway/internal/config"
-	"github.com/yourname/zt-gateway/internal/health"
-	"github.com/yourname/zt-gateway/internal/middleware"
-	"github.com/yourname/zt-gateway/internal/policy"
-	"github.com/yourname/zt-gateway/internal/proxy"
-	"github.com/yourname/zt-gateway/internal/ratelimit"
-	"github.com/yourname/zt-gateway/internal/telemetry"
-
 	"github.com/gorilla/mux"
+	"github.com/udaykishore-resu/zero-trust-api-gateway/internal/audit"
+	"github.com/udaykishore-resu/zero-trust-api-gateway/internal/auth"
+	"github.com/udaykishore-resu/zero-trust-api-gateway/internal/config"
+	"github.com/udaykishore-resu/zero-trust-api-gateway/internal/health"
+	"github.com/udaykishore-resu/zero-trust-api-gateway/internal/middleware"
+	"github.com/udaykishore-resu/zero-trust-api-gateway/internal/policy"
+	"github.com/udaykishore-resu/zero-trust-api-gateway/internal/proxy"
+	"github.com/udaykishore-resu/zero-trust-api-gateway/internal/ratelimit"
+	"github.com/udaykishore-resu/zero-trust-api-gateway/internal/telemetry"
+
 	"go.uber.org/zap"
 )
 

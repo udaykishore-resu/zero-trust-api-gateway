@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/yourname/zt-gateway/internal/config"
+	"github.com/udaykishore-resu/zero-trust-api-gateway/internal/config"
 	"go.uber.org/zap"
 )
 
@@ -19,8 +19,8 @@ import (
 // Each route maps a URL prefix to an upstream URL.
 // mTLS is used for upstream connections when configured.
 type Gateway struct {
-	routes  []routeEntry
-	log     *zap.Logger
+	routes []routeEntry
+	log    *zap.Logger
 }
 
 type routeEntry struct {
