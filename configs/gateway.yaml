@@ -1,0 +1,85 @@
+server:
+  port: 8443
+  env: production
+  tls: false                      # Set true + provide cert_file/key_file for HTTPS
+  cert_file: ""
+  key_file: ""
+  shutdown_timeout_seconds: 30
+
+auth:
+  # Your JWKS endpoint — e.g. https://your-domain.auth0.com/.well-known/jwks.json
+  # For local dev: http://mock-jwks:8080/jwks
+  jwks_endpoint: "http://mock-jwks:8080/jwks"
+  jwks_refresh_interval: 5m
+  require_device_binding: false
+  allowed_issuers:
+    - "https://your-auth-provider.com"
+  allowed_audiences:
+    - "zt-gateway"
+  skip_auth_paths:
+    - "/healthz"
+    - "/readyz"
+    - "/metrics"
+
+redis:
+  addr: "redis:6379"
+  password: ""
+  db: 0
+  pool_size: 20
+
+rate_limit:
+  default_rpm: 600         # 600 requests per minute per user
+  default_burst: 50
+  per_tenant_rpm:
+    enterprise-tenant-1: 6000
+    trial-tenant-1: 60
+
+audit:
+  buffer_size: 10000        # Events buffered before flush
+  output_file: ""           # "" = stdout only (captured by container runtime)
+  flush_every_seconds: 5
+
+telemetry:
+  service_name: "zt-gateway"
+  service_version: "1.0.0"
+  metrics_path: "/metrics"
+
+policy_file: "configs/policies.yaml"
+
+# mTLS for upstream connections (optional)
+mtls:
+  enabled: false
+  ca_cert: ""
+  client_cert: ""
+  client_key: ""
+
+routes:
+  - prefix: "/api/users"
+    upstream: "http://user-service:8080"
+    allowed_roles: []           # empty = any authenticated user
+    methods: []                 # empty = all methods
+    strip_prefix: false
+
+  - prefix: "/api/admin"
+    upstream: "http://admin-service:8080"
+    allowed_roles:
+      - "admin"
+      - "super-admin"
+    methods: ["GET", "POST", "PUT", "DELETE"]
+    strip_prefix: false
+
+  - prefix: "/api/reports"
+    upstream: "http://reporting-service:8080"
+    allowed_roles:
+      - "admin"
+      - "analyst"
+      - "viewer"
+    methods: ["GET"]
+    strip_prefix: false
+
+  - prefix: "/api/internal"
+    upstream: "http://internal-service:8080"
+    allowed_roles:
+      - "service-account"
+    methods: ["POST"]
+    strip_prefix: true          # /api/internal/sync → /sync on upstream

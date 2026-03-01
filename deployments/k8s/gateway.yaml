@@ -1,0 +1,281 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# Zero Trust API Gateway — Kubernetes Manifests
+# Apply with: kubectl apply -f deployments/k8s/
+# ─────────────────────────────────────────────────────────────────────────────
+
+---
+# ── Namespace ────────────────────────────────────────────────────────────────
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: zt-gateway
+  labels:
+    app.kubernetes.io/name: zt-gateway
+
+---
+# ── ConfigMap (non-sensitive config) ─────────────────────────────────────────
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: zt-gateway-config
+  namespace: zt-gateway
+data:
+  gateway.yaml: |
+    server:
+      port: 8443
+      env: production
+      shutdown_timeout_seconds: 30
+    auth:
+      jwks_endpoint: "https://your-auth-provider.com/.well-known/jwks.json"
+      jwks_refresh_interval: 5m
+      require_device_binding: false
+      allowed_issuers:
+        - "https://your-auth-provider.com"
+      allowed_audiences:
+        - "zt-gateway"
+      skip_auth_paths:
+        - /healthz
+        - /readyz
+        - /metrics
+    redis:
+      addr: "redis-service:6379"
+      pool_size: 20
+    rate_limit:
+      default_rpm: 600
+    audit:
+      buffer_size: 10000
+      flush_every_seconds: 5
+    telemetry:
+      service_name: "zt-gateway"
+      service_version: "1.0.0"
+    policy_file: "/configs/policies.yaml"
+    routes:
+      - prefix: /api/users
+        upstream: http://user-service.default.svc.cluster.local:8080
+        allowed_roles: []
+      - prefix: /api/admin
+        upstream: http://admin-service.default.svc.cluster.local:8080
+        allowed_roles: [admin, super-admin]
+
+  policies.yaml: |
+    public_paths:
+      - /healthz
+      - /readyz
+      - /metrics
+    rules:
+      - path: /api/users
+        methods: [GET, POST, PUT, DELETE]
+        roles: []
+      - path: /api/admin
+        methods: [GET, POST, PUT, DELETE]
+        roles: [admin, super-admin]
+
+---
+# ── Secret (sensitive values — use External Secrets in prod) ─────────────────
+apiVersion: v1
+kind: Secret
+metadata:
+  name: zt-gateway-secrets
+  namespace: zt-gateway
+type: Opaque
+stringData:
+  REDIS_PASSWORD: ""    # Set via CI/CD or External Secrets Operator
+
+---
+# ── Deployment ────────────────────────────────────────────────────────────────
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: zt-gateway
+  namespace: zt-gateway
+  labels:
+    app: zt-gateway
+    version: "1.0.0"
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: zt-gateway
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0       # Zero-downtime rolling deploy
+  template:
+    metadata:
+      labels:
+        app: zt-gateway
+        version: "1.0.0"
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/path: "/metrics"
+        prometheus.io/port: "8443"
+    spec:
+      serviceAccountName: zt-gateway
+      terminationGracePeriodSeconds: 40  # > shutdown_timeout_seconds
+
+      # preStop hook: gives load balancer time to deregister before SIGTERM
+      containers:
+        - name: gateway
+          image: ghcr.io/yourname/zt-gateway:latest
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 8443
+              name: http
+              protocol: TCP
+          env:
+            - name: ZTG_REDIS_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: zt-gateway-secrets
+                  key: REDIS_PASSWORD
+          volumeMounts:
+            - name: config
+              mountPath: /configs
+              readOnly: true
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 8443
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: 8443
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            failureThreshold: 2
+          lifecycle:
+            preStop:
+              exec:
+                command: ["/bin/sh", "-c", "sleep 5"]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            runAsUser: 65532
+            capabilities:
+              drop: ["ALL"]
+      volumes:
+        - name: config
+          configMap:
+            name: zt-gateway-config
+
+---
+# ── Service ──────────────────────────────────────────────────────────────────
+apiVersion: v1
+kind: Service
+metadata:
+  name: zt-gateway
+  namespace: zt-gateway
+  labels:
+    app: zt-gateway
+spec:
+  selector:
+    app: zt-gateway
+  ports:
+    - name: http
+      port: 80
+      targetPort: 8443
+      protocol: TCP
+  type: ClusterIP
+
+---
+# ── HorizontalPodAutoscaler ──────────────────────────────────────────────────
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: zt-gateway
+  namespace: zt-gateway
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: zt-gateway
+  minReplicas: 3
+  maxReplicas: 20
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70
+    - type: Resource
+      resource:
+        name: memory
+        target:
+          type: Utilization
+          averageUtilization: 80
+
+---
+# ── PodDisruptionBudget ──────────────────────────────────────────────────────
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: zt-gateway-pdb
+  namespace: zt-gateway
+spec:
+  minAvailable: 2          # Always keep at least 2 pods during node drain
+  selector:
+    matchLabels:
+      app: zt-gateway
+
+---
+# ── ServiceAccount ───────────────────────────────────────────────────────────
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: zt-gateway
+  namespace: zt-gateway
+automountServiceAccountToken: false  # No K8s API access needed
+
+---
+# ── NetworkPolicy (zero trust: only allow necessary traffic) ─────────────────
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: zt-gateway-netpol
+  namespace: zt-gateway
+spec:
+  podSelector:
+    matchLabels:
+      app: zt-gateway
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              name: ingress-nginx    # Only from ingress controller
+      ports:
+        - port: 8443
+  egress:
+    - to:
+        - namespaceSelector: {}      # Allow egress to all namespaces (upstream services)
+      ports:
+        - port: 8080
+        - port: 80
+    - to:
+        - podSelector:
+            matchLabels:
+              app: redis
+      ports:
+        - port: 6379
+    - ports:                         # Allow DNS
+        - port: 53
+          protocol: UDP
+        - port: 53
+          protocol: TCP
+    - ports:                         # Allow HTTPS to external (JWKS endpoint)
+        - port: 443

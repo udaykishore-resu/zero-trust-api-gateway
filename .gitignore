@@ -1,0 +1,12 @@
+bin/
+coverage.out
+coverage.html
+certs/
+*.env
+.env.*
+tests/bench/results.json
+
+# IDE
+.idea/
+.vscode/
+*.swp

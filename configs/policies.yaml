@@ -1,0 +1,58 @@
+# Zero Trust Policy Rules
+# ─────────────────────────────────────────────────────────────────────────────
+# Decision logic:
+#   1. If path is in public_paths → allow (no auth needed)
+#   2. If no rule matches → DENY (default-deny policy)
+#   3. If rule.roles is empty → allow any authenticated user
+#   4. If any user role is in rule.roles → allow
+#   5. Otherwise → deny (403)
+# ─────────────────────────────────────────────────────────────────────────────
+
+# These paths bypass JWT authentication entirely
+public_paths:
+  - /healthz
+  - /readyz
+  - /metrics
+
+rules:
+  # ── User service ─────────────────────────────────────────────────────────
+  - path: /api/users/me
+    methods: [GET, PUT, PATCH]
+    roles: []                   # Any authenticated user can access their own profile
+
+  - path: /api/users
+    methods: [GET]
+    roles:
+      - admin
+      - user-manager
+
+  - path: /api/users
+    methods: [POST, DELETE]
+    roles:
+      - admin
+
+  # ── Admin service ─────────────────────────────────────────────────────────
+  - path: /api/admin
+    methods: [GET, POST, PUT, DELETE]
+    roles:
+      - admin
+      - super-admin
+
+  # ── Reporting service ─────────────────────────────────────────────────────
+  - path: /api/reports
+    methods: [GET]
+    roles:
+      - admin
+      - analyst
+      - viewer
+
+  # ── Internal service-to-service ───────────────────────────────────────────
+  - path: /api/internal
+    methods: [POST]
+    roles:
+      - service-account
+
+  # ── Public API (read only, any user) ─────────────────────────────────────
+  - path: /api/public
+    methods: [GET]
+    roles: []                   # Any authenticated user
