@@ -346,3 +346,7 @@ The Director runs before the request is sent upstream, but we need the identity 
 Token bucket allows bursts (which is usually desirable). For an API gateway, we want to prevent sustained abuse more than occasional bursts. The sliding window gives accurate "N requests per minute" semantics without the burst window problem of fixed window (where a user can double their limit by straddling two windows).
 
 ---
+
+## License
+
+MIT — see [LICENSE](LICENSE).

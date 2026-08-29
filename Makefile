@@ -62,7 +62,8 @@ vulncheck:
 	@which govulncheck > /dev/null || go install golang.org/x/vuln/cmd/govulncheck@latest
 	govulncheck ./...
 
-
+## Run the linter
+lint:
 	@which golangci-lint > /dev/null || (echo "Install golangci-lint: https://golangci-lint.run/usage/install/" && exit 1)
 	golangci-lint run ./...
 
