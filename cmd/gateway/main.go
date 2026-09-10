@@ -31,12 +31,20 @@ func main() {
 		fmt.Fprintf(os.Stderr, "failed to create logger: %v\n", err)
 		os.Exit(1)
 	}
-	defer log.Sync()
+	defer func() { _ = log.Sync() }()
+
+	// fatal logs the error, flushes the logger and exits. Using this instead of
+	// log.Fatal guarantees the deferred Sync above is not skipped by os.Exit.
+	fatal := func(msg string, fields ...zap.Field) {
+		log.Error(msg, fields...)
+		_ = log.Sync()
+		os.Exit(1)
+	}
 
 	// ── Load configuration ────────────────────────────────────────────────────
 	cfg, err := config.Load()
 	if err != nil {
-		log.Fatal("failed to load config", zap.Error(err))
+		fatal("failed to load config", zap.Error(err))
 	}
 	log.Info("configuration loaded",
 		zap.String("env", cfg.Server.Env),
@@ -47,20 +55,20 @@ func main() {
 	// ── Telemetry (OpenTelemetry + Prometheus) ────────────────────────────────
 	tel, err := telemetry.New(cfg.Telemetry)
 	if err != nil {
-		log.Fatal("failed to init telemetry", zap.Error(err))
+		fatal("failed to init telemetry", zap.Error(err))
 	}
-	defer tel.Shutdown(context.Background())
+	defer func() { _ = tel.Shutdown(context.Background()) }()
 
 	// ── JWKS verifier (fetches + caches public keys) ──────────────────────────
 	jwks, err := auth.NewJWKSVerifier(cfg.Auth.JWKSEndpoint, cfg.Auth.RefreshInterval)
 	if err != nil {
-		log.Fatal("failed to init JWKS verifier", zap.Error(err))
+		fatal("failed to init JWKS verifier", zap.Error(err))
 	}
 
 	// ── Policy engine (zero-alloc O(1) RBAC) ─────────────────────────────────
 	pe := policy.NewEngine()
 	if err := pe.LoadFromFile(cfg.PolicyFile); err != nil {
-		log.Fatal("failed to load policies", zap.Error(err))
+		fatal("failed to load policies", zap.Error(err))
 	}
 	// Hot-reload policies from file every 30 seconds
 	go pe.Watch(cfg.PolicyFile, 30*time.Second, log)
@@ -68,7 +76,7 @@ func main() {
 	// ── Rate limiter (Redis-backed sliding window) ────────────────────────────
 	rl, err := ratelimit.New(cfg.Redis)
 	if err != nil {
-		log.Fatal("failed to init rate limiter", zap.Error(err))
+		fatal("failed to init rate limiter", zap.Error(err))
 	}
 	rl.Configure(cfg.RateLimit)
 
@@ -80,7 +88,7 @@ func main() {
 	// ── Reverse proxy (mTLS to upstreams) ────────────────────────────────────
 	rp, err := proxy.New(cfg.Routes, cfg.MTLS, log)
 	if err != nil {
-		log.Fatal("failed to init reverse proxy", zap.Error(err))
+		fatal("failed to init reverse proxy", zap.Error(err))
 	}
 
 	// ── Health checker ────────────────────────────────────────────────────────
@@ -137,7 +145,7 @@ func main() {
 			startErr = srv.ListenAndServe()
 		}
 		if startErr != nil && startErr != http.ErrServerClosed {
-			log.Fatal("server error", zap.Error(startErr))
+			fatal("server error", zap.Error(startErr))
 		}
 	}()
 
@@ -152,8 +160,8 @@ func main() {
 	defer cancel()
 
 	if err := srv.Shutdown(ctx); err != nil {
-		log.Error("graceful shutdown failed", zap.Error(err))
-		os.Exit(1)
+		cancel()
+		fatal("graceful shutdown failed", zap.Error(err))
 	}
 	log.Info("gateway stopped cleanly")
 }

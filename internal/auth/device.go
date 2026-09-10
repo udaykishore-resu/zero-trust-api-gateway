@@ -58,4 +58,3 @@ func ClientIP(r *http.Request) string {
 	}
 	return ip
 }
-

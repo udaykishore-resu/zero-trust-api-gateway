@@ -300,7 +300,7 @@ func writeError(w http.ResponseWriter, code int, errMsg, detail string) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(code)
 	data := `{"error":"` + errMsg + `","message":"` + escapeJSON(detail) + `"}`
-	w.Write([]byte(data))
+	_, _ = w.Write([]byte(data))
 }
 
 func escapeJSON(s string) string {

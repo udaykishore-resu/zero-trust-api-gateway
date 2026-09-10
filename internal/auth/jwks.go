@@ -18,12 +18,12 @@ import (
 // Claims represents the parsed JWT payload.
 // We extend RegisteredClaims with our custom fields.
 type Claims struct {
-	UserID       string   `json:"sub"`
-	Email        string   `json:"email"`
-	Roles        []string `json:"roles"`
-	TenantID     string   `json:"tenant_id"`
-	DeviceHash   string   `json:"dhash,omitempty"` // SHA256(device_id+user_agent) for binding
-	SessionID    string   `json:"sid"`
+	UserID     string   `json:"sub"`
+	Email      string   `json:"email"`
+	Roles      []string `json:"roles"`
+	TenantID   string   `json:"tenant_id"`
+	DeviceHash string   `json:"dhash,omitempty"` // SHA256(device_id+user_agent) for binding
+	SessionID  string   `json:"sid"`
 	jwt.RegisteredClaims
 }
 
@@ -82,9 +82,6 @@ func (v *JWKSVerifier) Verify(tokenStr string, allowedIssuers, allowedAudiences 
 		jwt.WithExpirationRequired(),
 		jwt.WithLeeway(30 * time.Second), // clock skew tolerance
 	}
-	if len(allowedIssuers) > 0 {
-		validationOpts = append(validationOpts, jwt.WithIssuers(allowedIssuers...))
-	}
 	if len(allowedAudiences) > 0 {
 		validationOpts = append(validationOpts, jwt.WithAudience(allowedAudiences[0]))
 	}
@@ -92,6 +89,21 @@ func (v *JWKSVerifier) Verify(tokenStr string, allowedIssuers, allowedAudiences 
 	token, err := jwt.ParseWithClaims(tokenStr, claims, v.keyFunc, validationOpts...)
 	if err != nil || !token.Valid {
 		return nil, fmt.Errorf("invalid token: %w", err)
+	}
+
+	// jwt v5 only supports a single expected issuer via jwt.WithIssuer, so
+	// validate against the allow-list manually after signature verification.
+	if len(allowedIssuers) > 0 {
+		issuerOK := false
+		for _, iss := range allowedIssuers {
+			if claims.Issuer == iss {
+				issuerOK = true
+				break
+			}
+		}
+		if !issuerOK {
+			return nil, fmt.Errorf("invalid token: %w", jwt.ErrTokenInvalidIssuer)
+		}
 	}
 
 	return claims, nil

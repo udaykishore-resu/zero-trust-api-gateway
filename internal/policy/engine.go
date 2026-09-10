@@ -32,8 +32,8 @@ type policySet struct {
 
 // PolicyFile is the YAML structure for configs/policies.yaml
 type PolicyFile struct {
-	Public  []string       `yaml:"public_paths"`
-	Rules   []PolicyRule   `yaml:"rules"`
+	Public []string     `yaml:"public_paths"`
+	Rules  []PolicyRule `yaml:"rules"`
 }
 
 type PolicyRule struct {
@@ -135,8 +135,8 @@ func (e *Engine) Allow(method, path string, userRoles []string) Decision {
 
 		// Matched rule but insufficient roles
 		return Decision{
-			Allowed: false,
-			Reason:  fmt.Sprintf("roles %v not in allowed set for %s", userRoles, ruleKey),
+			Allowed:     false,
+			Reason:      fmt.Sprintf("roles %v not in allowed set for %s", userRoles, ruleKey),
 			MatchedRule: ruleKey,
 		}
 	}

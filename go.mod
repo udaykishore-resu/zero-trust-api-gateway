@@ -2,6 +2,10 @@ module github.com/udaykishore-resu/zero-trust-api-gateway
 
 go 1.23.0
 
+// Pin a patched toolchain: govulncheck in CI fails on reachable stdlib CVEs
+// present in older Go releases.
+toolchain go1.26.8
+
 require (
 	// CVE-2025-30204 (GHSA-mh63-6h87-95cp) — HIGH 7.5
 	// ParseUnverified splits on periods without length limit → O(n) allocation DoS.

@@ -1,25 +1,35 @@
+version: "2"
+
+run:
+  # Target the module language version (go.mod `go` directive), not the pinned
+  # toolchain, so the linter binary need not be built with the newest Go.
+  go: "1.23"
+
 linters:
+  # errcheck, govet, ineffassign, staticcheck (incl. gosimple) and unused are
+  # enabled by default in golangci-lint v2.
   enable:
-    - errcheck
-    - gosimple
-    - govet
-    - ineffassign
-    - staticcheck
-    - unused
-    - gofmt
+    - gocritic
     - gosec
     - misspell
     - unconvert
-    - gocritic
+  settings:
+    gosec:
+      excludes:
+        - G304  # file inclusion via variable (we validate paths)
+  exclusions:
+    generated: lax
+    presets:
+      - comments
+      - common-false-positives
+      - legacy
+      - std-error-handling
+    rules:
+      - path: _test\.go
+        linters:
+          - gosec
+          - errcheck
 
-linters-settings:
-  gosec:
-    excludes:
-      - G304  # file inclusion via variable (we validate paths)
-
-issues:
-  exclude-rules:
-    - path: _test\.go
-      linters:
-        - gosec
-        - errcheck
+formatters:
+  enable:
+    - gofmt

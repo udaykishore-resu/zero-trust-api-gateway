@@ -25,6 +25,7 @@ rules:
     roles:
       - admin
       - user-manager
+      - user
 
   - path: /api/users
     methods: [POST, DELETE]

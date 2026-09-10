@@ -2,8 +2,9 @@ package ratelimit
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/hex"
 	"fmt"
-	"math/rand"
 	"strconv"
 	"time"
 
@@ -162,7 +163,11 @@ func (l *Limiter) Healthy() bool {
 }
 
 func randomSuffix() string {
-	return strconv.FormatInt(rand.Int63(), 36)
+	var b [8]byte
+	if _, err := rand.Read(b[:]); err != nil {
+		return strconv.FormatInt(time.Now().UnixNano(), 36)
+	}
+	return hex.EncodeToString(b[:])
 }
 
 func max(a, b int) int {
